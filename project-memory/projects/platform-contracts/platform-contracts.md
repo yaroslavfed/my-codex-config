@@ -17,6 +17,7 @@ type: contract
 - `elph.chat.v1.ChatBotService` в `internal.proto` сохраняет прежние токенные RPC; в ветке `refs_550675` добавлен `ListBotTokens` для разовой выгрузки токенов с последним `operation_id`
 - `elph.chat.v1.BotsService` сохраняет контракты создания, правки бота и перевыпуска токена; прямые клиентские маршруты gateway в ветке `refs_550675` удалены
 - `elph.bot.v1.BotService` описывает Bot API и регистрацию подписки; в ветке `refs_550675` добавлен `VerifyBotToken` с полями личности, совместимыми с прежним ответом чата
+- В ветке `refs_556140` в `elph.userstatus.v1.UserPresence` добавлен необязательный `work_status`, а в `UserStatusChangedEvent` — необязательный `workStatus` для рабочего статуса УРВ
 
 ## Связи
 
@@ -28,3 +29,4 @@ type: contract
 
 - `proto/elph/chat/v1/internal.proto`, `ChatBotService`; `proto/elph/chat/v1/bots.proto`, `BotsService`; `proto/elph/bot/v1/bot.proto`, `BotService`, проверено по `origin/develop/3.9.0` 2026-11-09
 - `proto/elph/chat/v1/internal.proto`, `ListBotTokens`; `proto/elph/bot/v1/bot.proto`, `VerifyBotToken`, проверено по `refs_550675` 2026-11-12
+- `proto/elph/userstatus/v1/userstatus.proto`, `UserPresence`, `WorkStatus`; `src/userstatus/events.ts`, `UserStatusChangedEvent`, проверено по `refs_556140` 2026-11-19

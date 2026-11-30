@@ -13,10 +13,10 @@ type: service
 ## Темы
 
 - [[elph-user-status/presence|Presence]] — текущие состояния и доставка изменений
-- [[elph-user-status/urv-work-statuses|Рабочие статусы УРВ]] — целевой контракт и открытые вопросы
+- [[elph-user-status/urv-work-statuses|Рабочие статусы УРВ]] — приём, хранение, TTL и выдача
 
 ## Связи
 
 - [[api-gateway]] — текущий gRPC-клиент и внешний GraphQL-вход
-- [[elph-bot-jarvis]] — планируемый издатель полных снимков УРВ
+- [[elph-bot-jarvis]] — издатель полных снимков УРВ через Redis Pub/Sub
 - [[platform-contracts]] — источник gRPC и Redis-контрактов статуса
