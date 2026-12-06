@@ -1,6 +1,8 @@
-# Глобальная настройка Codex Skills и AGENTS.md
+# Глобальная настройка Codex: AGENTS.md, Skills, Project Memory и IDE MCP
 
 Этот файл — инструкция по восстановлению глобальной конфигурации Codex после переустановки системы, смены компьютера или настройки нового рабочего места.
+
+Подключение инструкций, skills и обоих MCP-серверов проверено на macOS. Команды для Linux и Windows приведены как инструкции восстановления; их полный сценарий в рамках этой настройки не проверялся. В частности, доступность VS Code MCP на другой ОС следует проверять по документации установленной версии расширения.
 
 ## 1. Рекомендуемая структура Git-репозитория
 
@@ -38,19 +40,19 @@ my-codex-config/
         └── SKILL.md
 ```
 
-Этот репозиторий — source of truth. Все изменения в `AGENTS.md` и skills делай именно в нём.
+Этот репозиторий — source of truth. Все изменения в `AGENTS.md` и skills делай именно в нём. Выбери фактический путь через `CONFIG_REPO` (в PowerShell — `$CONFIG_REPO`) в начале настройки и повторно задавай его в новых терминальных сессиях. Перед клонированием замени `URL_ПРИВАТНОГО_РЕПОЗИТОРИЯ` настоящим URL. Не храни токены, персональные MCP-конфигурации или корпоративные сведения в Git без соответствующего разрешения: приватность репозитория сама по себе не разрешает перенос рабочих данных.
 
 Codex использует глобальную директорию:
 
 - Linux/macOS: `~/.codex`
 - Windows: `%USERPROFILE%\.codex`
 
-Важно: **не заменяй всю папку `~/.codex/skills` symlink'ом**, потому что Codex хранит в ней системные skills в `.system`.
+Не заменяй весь каталог `~/.agents/skills` ссылкой. Системные skills Codex хранятся отдельно в `~/.codex/skills/.system`.
 
 Подключай:
 
 - `AGENTS.md` — одним symlink;
-- каждый пользовательский skill — отдельным symlink внутри `~/.codex/skills`.
+- каждый пользовательский skill — отдельным symlink внутри `~/.agents/skills`.
 
 ---
 
@@ -59,22 +61,24 @@ Codex использует глобальную директорию:
 ## 2.1. Клонирование
 
 ```bash
-mkdir -p ~/Documents
-cd ~/Documents
-git clone <URL_ПРИВАТНОГО_РЕПОЗИТОРИЯ> my-codex-config
+CONFIG_REPO="$HOME/Documents/my-codex-config"
+mkdir -p "$(dirname "$CONFIG_REPO")"
+if [ ! -d "$CONFIG_REPO/.git" ]; then
+  git clone "URL_ПРИВАТНОГО_РЕПОЗИТОРИЯ" "$CONFIG_REPO"
+fi
 ```
 
 Проверка:
 
 ```bash
-ls -la ~/Documents/my-codex-config
-find ~/Documents/my-codex-config/skills -maxdepth 2 -name SKILL.md -print
+ls -la "$CONFIG_REPO"
+find "$CONFIG_REPO/skills" -maxdepth 2 -name SKILL.md -print
 ```
 
 ## 2.2. Подготовка Codex
 
 ```bash
-mkdir -p ~/.codex/skills
+mkdir -p ~/.codex ~/.agents/skills
 ```
 
 Не удаляй существующую:
@@ -88,7 +92,7 @@ mkdir -p ~/.codex/skills
 Если по целевому пути уже лежит другой файл или ссылка, сохрани его вручную под свободным именем и повтори команду:
 
 ```bash
-agents_source="$HOME/Documents/my-codex-config/AGENTS.md"
+agents_source="$CONFIG_REPO/AGENTS.md"
 agents_target="$HOME/.codex/AGENTS.md"
 if [ -L "$agents_target" ] && [ "$(readlink "$agents_target")" = "$agents_source" ]; then
   :
@@ -102,9 +106,9 @@ fi
 ## 2.4. Подключение всех пользовательских skills
 
 ```bash
-for skill in ~/Documents/my-codex-config/skills/*; do
+for skill in "$CONFIG_REPO"/skills/*; do
   [ -d "$skill" ] || continue
-  skill_target="$HOME/.codex/skills/$(basename "$skill")"
+  skill_target="$HOME/.agents/skills/$(basename "$skill")"
   if [ -L "$skill_target" ] && [ "$(readlink "$skill_target")" = "$skill" ]; then
     continue
   fi
@@ -122,9 +126,9 @@ done
 
 ```bash
 ls -la ~/.codex/AGENTS.md
-ls -la ~/.codex/skills
+ls -la ~/.agents/skills
 readlink -f ~/.codex/AGENTS.md
-find -L ~/.codex/skills -maxdepth 2 -type f -name SKILL.md -print
+find -L ~/.agents/skills -maxdepth 2 -type f -name SKILL.md -print
 cat ~/.codex/AGENTS.md
 ```
 
@@ -134,26 +138,28 @@ cat ~/.codex/AGENTS.md
 
 # 3. macOS
 
-На macOS схема практически такая же, как на Linux.
+На macOS схема практически такая же, как на Linux. Укажи фактическое расположение репозитория в `CONFIG_REPO` и используй его во всех следующих командах. На текущем MacBook это `~/my-codex-config`. Если вставляешь команды с комментариями в интерактивный zsh, предварительно выполни `setopt INTERACTIVE_COMMENTS`.
 
 ## 3.1. Клонирование
 
 ```bash
-mkdir -p ~/Documents
-cd ~/Documents
-git clone <URL_ПРИВАТНОГО_РЕПОЗИТОРИЯ> my-codex-config
+CONFIG_REPO="$HOME/my-codex-config"
+mkdir -p "$(dirname "$CONFIG_REPO")"
+if [ ! -d "$CONFIG_REPO/.git" ]; then
+  git clone "URL_ПРИВАТНОГО_РЕПОЗИТОРИЯ" "$CONFIG_REPO"
+fi
 ```
 
 ## 3.2. Подготовка
 
 ```bash
-mkdir -p ~/.codex/skills
+mkdir -p ~/.codex ~/.agents/skills
 ```
 
 ## 3.3. Подключение AGENTS.md
 
 ```bash
-agents_source="$HOME/Documents/my-codex-config/AGENTS.md"
+agents_source="$CONFIG_REPO/AGENTS.md"
 agents_target="$HOME/.codex/AGENTS.md"
 if [ -L "$agents_target" ] && [ "$(readlink "$agents_target")" = "$agents_source" ]; then
   :
@@ -167,9 +173,9 @@ fi
 ## 3.4. Подключение skills
 
 ```bash
-for skill in ~/Documents/my-codex-config/skills/*; do
+for skill in "$CONFIG_REPO"/skills/*; do
   [ -d "$skill" ] || continue
-  skill_target="$HOME/.codex/skills/$(basename "$skill")"
+  skill_target="$HOME/.agents/skills/$(basename "$skill")"
   if [ -L "$skill_target" ] && [ "$(readlink "$skill_target")" = "$skill" ]; then
     continue
   fi
@@ -187,8 +193,8 @@ done
 
 ```bash
 ls -la ~/.codex/AGENTS.md
-ls -la ~/.codex/skills
-find -L ~/.codex/skills -maxdepth 2 -type f -name SKILL.md -print
+ls -la ~/.agents/skills
+find -L ~/.agents/skills -maxdepth 2 -type f -name SKILL.md -print
 cat ~/.codex/AGENTS.md
 ```
 
@@ -221,14 +227,17 @@ $HOME\.codex
 PowerShell:
 
 ```powershell
-Set-Location "$HOME\Documents"
-git clone <URL_ПРИВАТНОГО_РЕПОЗИТОРИЯ> my-codex-config
+$CONFIG_REPO = "$HOME\Documents\my-codex-config"
+New-Item -ItemType Directory -Force -Path (Split-Path $CONFIG_REPO) | Out-Null
+if (-not (Test-Path "$CONFIG_REPO\.git")) {
+    git clone "URL_ПРИВАТНОГО_РЕПОЗИТОРИЯ" $CONFIG_REPO
+}
 ```
 
 ## 4.2. Подготовка Codex
 
 ```powershell
-New-Item -ItemType Directory -Force -Path "$HOME\.codex\skills" | Out-Null
+New-Item -ItemType Directory -Force -Path "$HOME\.codex", "$HOME\.agents\skills" | Out-Null
 ```
 
 Не удаляй:
@@ -253,7 +262,7 @@ Settings
 ## 4.4. Подключение AGENTS.md
 
 ```powershell
-$agentsSource = "$HOME\Documents\my-codex-config\AGENTS.md"
+$agentsSource = "$CONFIG_REPO\AGENTS.md"
 $agentsTarget = "$HOME\.codex\AGENTS.md"
 $existingAgents = Get-Item -LiteralPath $agentsTarget -Force -ErrorAction SilentlyContinue
 
@@ -269,8 +278,8 @@ if ($null -eq $existingAgents) {
 ## 4.5. Подключение всех skills
 
 ```powershell
-$source = "$HOME\Documents\my-codex-config\skills"
-$target = "$HOME\.codex\skills"
+$source = "$CONFIG_REPO\skills"
+$target = "$HOME\.agents\skills"
 
 Get-ChildItem $source -Directory | ForEach-Object {
     $link = Join-Path $target $_.Name
@@ -291,8 +300,8 @@ Get-ChildItem $source -Directory | ForEach-Object {
 ```powershell
 Get-Item "$HOME\.codex\AGENTS.md" | Format-List *
 Get-Content "$HOME\.codex\AGENTS.md"
-Get-ChildItem "$HOME\.codex\skills" -Force
-Get-ChildItem "$HOME\.codex\skills" -Recurse -Filter SKILL.md -Force |
+Get-ChildItem "$HOME\.agents\skills" -Force
+Get-ChildItem "$HOME\.agents\skills" -Recurse -Filter SKILL.md -Force |
     Select-Object FullName
 ```
 
@@ -346,7 +355,7 @@ zoom-out
 
 `project-memory` хранит Markdown-заметки по репозиториям в соседней папке `project-memory/projects/`. У каждого репозитория своя папка с короткой обзорной заметкой и тематическими заметками по устойчивым сценариям. Скилл лежит в `skills/project-memory/` и находит память по относительному пути `../../project-memory` от своего реального каталога. Он помогает ответить на вопросы об устройстве сервиса, ручках и связях, а также даёт контекст для ревью, исследования задачи, расследования дефекта и `branch-report`. Агент сначала читает обзор и нужные темы, сверяет существенные сведения с текущим кодом, исправляет устаревший пункт вместо добавления противоречащего и создаёт папку для нового репозитория при первом подтверждённом знании. Если папка памяти отсутствует, основная задача продолжается.
 
-Папку `project-memory/projects/` можно открыть как хранилище Obsidian. [Карта сервисов](project-memory/projects/Карта%20сервисов.md), обзорные заметки `[[имя-репозитория]]` и тематические ссылки `[[имя-репозитория/тема|название]]` показывают связи в графе; раздел `Связи` объясняет их назначение. Существующую ссылку `~/.codex/skills/project-memory`, если она указывает на старый отдельный скилл, замени на `~/Documents/my-codex-config/skills/project-memory` перед перезапуском Codex. Старый репозиторий памяти можно сохранить как архив, но текущие заметки находятся здесь.
+Папку `project-memory/projects/` можно открыть как хранилище Obsidian. [Карта сервисов](project-memory/projects/Карта%20сервисов.md), обзорные заметки `[[имя-репозитория]]` и тематические ссылки `[[имя-репозитория/тема|название]]` показывают связи в графе; раздел `Связи` объясняет их назначение. Существующую ссылку `~/.agents/skills/project-memory`, если она указывает на старый отдельный скилл, замени на `"$CONFIG_REPO/skills"/project-memory` перед перезапуском Codex. Старый репозиторий памяти можно сохранить как архив, но текущие заметки находятся здесь.
 
 `grilling` вызывай явно, когда требования или архитектурные решения ещё открыты и ответ зависит от намерения пользователя, а не от уже существующего кода. Например, нужно решить, какой сервис владеет данными или что делать при частичном отказе. Агент сначала изучает доступные факты, затем задаёт по одному важному вопросу, предлагает варианты и рекомендует решение. Результат — согласованные решения до реализации. Если требования уже определены, этот skill не нужен. `task-investigation` исследует текущую систему, а `codebase-design` сравнивает варианты устройства кода при известных требованиях.
 
@@ -358,68 +367,140 @@ zoom-out
 
 ---
 
-# 6. WebStorm MCP
+## Проверка путей Project Memory
 
-Skills и MCP — разные механизмы:
+Linux/macOS:
 
-```text
-Skill = как агент должен выполнять задачу
-MCP   = какими возможностями IDE агент может пользоваться
+```bash
+SKILL_DIR="$(cd "$HOME/.agents/skills/project-memory" && pwd -P)"
+MEMORY_DIR="$(cd "$SKILL_DIR/../../project-memory" && pwd -P)"
+printf '%s\n' "$SKILL_DIR" "$MEMORY_DIR"
+ls "$MEMORY_DIR/projects"
 ```
 
-Для WebStorm MCP отдельно включи:
+Windows (для символической ссылки, созданной по данной инструкции):
 
-```text
-WebStorm
-→ Settings
-→ Tools
-→ MCP Server
-→ Enable MCP Server
+```powershell
+$link = Get-Item -LiteralPath "$HOME\.agents\skills\project-memory" -Force
+$skillDir = $link.Target
+$memoryDir = (Resolve-Path (Join-Path $skillDir "..\..\project-memory")).Path
+Get-ChildItem (Join-Path $memoryDir "projects")
 ```
 
-Для Codex лучше использовать **Clients Auto-Configuration**.
+На macOS разрешение пути проверено успешно. Отдельная ссылка на каталог памяти не нужна. Затем в новой сессии рабочего проекта попроси агента применить skill `project-memory`, прочитать обзорную заметку и сверить важные факты с кодом через IDE MCP без изменения файлов. Успешное разрешение ссылки само по себе не подтверждает использование памяти агентом.
 
-После настройки в глобальном `config.toml` должна появиться секция примерно такого вида:
+---
+
+# 6. Глобальная конфигурация Codex и IDE MCP
+
+Skills описывают, как агент выполняет задачу, а MCP предоставляет инструменты IDE. Все персональные настройки MCP храни вне рабочих репозиториев.
+
+## 6.1. Конфигурация Codex
+
+Рабочий файл: `~/.codex/config.toml` (Linux/macOS) или `%USERPROFILE%\.codex\config.toml` (Windows). Файл `.codex/config.example.toml` в репозитории — только шаблон. Не заменяй им существующий конфиг целиком.
+
+Добавь или обнови параметр верхнего уровня перед первой секцией TOML:
+
+```toml
+project_doc_max_bytes = 65536
+```
+
+Сохрани существующие плагины, серверы и параметры авторизации. Не дублируй уже существующий ключ. Этот параметр увеличивает бюджет проектных инструкций; фактическое чтение глобального AGENTS.md и вложенных инструкций проверяй в новой сессии.
+
+Проверка CLI:
+
+```bash
+codex --version
+codex mcp list
+```
+
+Если CLI отсутствует в PATH, установи его по официальной инструкции Codex. На macOS можно использовать уже установленный CLI из приложения, если его исполняемый файл доступен; внутренний путь может изменяться при обновлениях. Desktop и CLI используют глобальную конфигурацию одного локального окружения.
+
+## 6.2. WebStorm MCP
+
+1. Открой Settings и найди MCP Server (обычно Tools → MCP Server).
+2. Включи Enable MCP Server. Brave Mode оставь выключенным.
+3. В Manual Client Configuration выбери Copy HTTP Stream Config.
+4. Возьми фактический URL из скопированной конфигурации и зарегистрируй его глобально:
+
+```bash
+codex mcp add webstorm --url "http://127.0.0.1:PORT/stream"
+codex mcp get webstorm
+```
+
+Замени `PORT` фактическим портом IDE. Не копируй порт между компьютерами и не фиксируй заголовок `IJ_MCP_SERVER_PROJECT_PATH` для одного проекта в глобальной конфигурации. При нескольких открытых проектах явно выбирай нужный `projectPath`, если инструмент его поддерживает. Работа без заголовка проверена с одним открытым проектом; сценарий с несколькими окнами отдельно не проверялся.
+
+Пример секции:
 
 ```toml
 [mcp_servers.webstorm]
 url = "http://127.0.0.1:<PORT>/stream"
 ```
 
-Порт лучше не задавать вручную — используй Auto-Configuration WebStorm. Файл `.codex/config.example.toml` в этом репозитории служит только примером и **не должен заменять** локальный `~/.codex/config.toml`: порт MCP локален для конкретной установки IDE и может измениться после переустановки или перенастройки WebStorm.
+Оставь WebStorm открытым, начни новую сессию Codex в нужном проекте и выполни `/mcp` в CLI. В Desktop проверь MCP реальным запросом. `enabled: true` подтверждает регистрацию, а не соединение.
 
-Расположение файла:
+Функциональный тест: запроси структуру проекта, диагностику существующего файла, определение символа и цепочки вызовов. Попроси перечислить фактически вызванные инструменты, не менять файлы и не подменять MCP терминалом. Наличие `find_usages` не гарантировано: при его отсутствии явно обозначай ограничение поиска ссылок.
 
-- Linux/macOS: `~/.codex/config.toml`
-- Windows: `%USERPROFILE%\.codex\config.toml`
+## 6.3. VS Code MCP
 
-## Проверка Linux/macOS
+Установи расширение:
 
 ```bash
-grep -n -A 5 -B 2 "mcp_servers.webstorm" ~/.codex/config.toml
+code --install-extension vscode-mcp.vscode-mcp
 ```
 
-## Проверка Windows PowerShell
+Это стороннее расширение. Перед использованием с рабочим кодом проверь его источник, разрешения и корпоративные требования безопасности. Проверенная на macOS версия сервера — 1.1.1; команды и поддерживаемые платформы могут меняться.
 
-```powershell
-Select-String `
-  -Path "$HOME\.codex\config.toml" `
-  -Pattern "mcp_servers.webstorm" `
-  -Context 2,5
+Сервер использует STDIO и Node.js 22 независимо от языка проекта. На macOS установи отдельную версию через Homebrew:
+
+```bash
+brew install node@22
+"$(brew --prefix node@22)/bin/node" --version
+echo "$(brew --prefix node@22)/bin/node"
 ```
 
-Функциональный тест:
+Не выполняй `brew link --force node@22` и не меняй основной PATH ради MCP. На Linux используй подходящий способ отдельной установки Node.js 22 и укажи его абсолютный путь. Для Windows сначала проверь поддержку ОС расширением; не считай этот сценарий проверенным.
 
-```text
-Используй WebStorm MCP.
+В VS Code через Command Palette:
 
-1. Покажи доступные Run Configurations.
-2. Найди usages указанного класса.
-3. Проверь IDE inspections для текущего файла.
+1. Выполни `VS Code MCP: Set Up MCP Client`.
+2. Если потребуется, выбери исполняемый файл Node.js 22.
+3. Выбери `Codex — copy TOML only`.
+4. Добавь полученную секцию в глобальный `config.toml`, сохранив остальные настройки.
 
-Ничего не изменяй.
-В конце перечисли использованные WebStorm MCP tools.
+Пример (замени заполнители фактическими путями из расширения):
+
+```toml
+[mcp_servers.vscode_mcp]
+command = "<NODE_22_EXECUTABLE>"
+args = ["<VSCODE_MCP_SERVER_CLI_PATH>"]
+startup_timeout_sec = 10
+tool_timeout_sec = 120
+default_tools_approval_mode = "writes"
 ```
+
+На macOS предпочитай стабильный путь `$(brew --prefix node@22)/bin/node`, вычисленный в терминале, а не путь к конкретной версии в Cellar. В TOML вставляй результат команды, а не выражение shell. Путь к `cli.mjs` может содержать версию расширения: после обновления проверь его и при необходимости повторно скопируй конфигурацию.
+
+Открой доверенный workspace, выполни `VS Code MCP: Enable for This Workspace`, затем `VS Code MCP: Show Status`. Для первого теста оставь read enabled, write disabled и execution disabled. Запись включай через `VS Code MCP: Enable Writes for This Session` только при необходимости, запуск задач и отладки — отдельно. Ограничения MCP не заменяют разрешения самого агента.
+
+Проверь регистрацию:
+
+```bash
+codex mcp get vscode_mcp
+codex mcp get webstorm
+```
+
+Перезапусти Codex Desktop или начни новую CLI-сессию в Go-проекте. В CLI проверь `/mcp`: `not started` может означать отложенный запуск до первого вызова.
+
+Функциональный тест: через `vscode_mcp` проверь соответствие workspace текущему каталогу, `list_instances`, `get_document_symbols`, `get_diagnostics`, `find_references` и `get_call_hierarchy` для существующей Go-функции. Не изменяй файлы. При необходимости проверь установленный gopls через `$(go env GOPATH)/bin/gopls version` (если инструменты находятся в стандартном GOPATH/bin).
+
+В проведённых тестах последовательные вызовы прошли 8/8, параллельные — 15/15. Первоначальный `Transport closed` не воспроизвёлся, его причина не установлена. `UNSUPPORTED_ITEMS_OMITTED` и `EXTERNAL_LOCATIONS_OMITTED` означают неполные результаты; не считай такую диагностику или дерево вызовов исчерпывающими.
+
+## 6.4. Выбор IDE и проверка репозитория
+
+Для Go предпочитай `vscode_mcp` и gopls, для Node.js, TypeScript и NestJS — `webstorm` и `webstorm-index` при наличии. Перед вызовом проверяй соответствие проекта. При недоступности MCP используй CLI и сообщай об ограничениях. Диагностика IDE не заменяет тесты, lint, typecheck и build.
+
+Сравни рабочее дерево до и после настройки (`git status --short --untracked-files=all`, при необходимости проверь игнорируемые файлы). Не создавай персональные MCP-файлы в проекте и не изменяй его `.gitignore` ради их скрытия.
 
 ---
 
@@ -427,46 +508,53 @@ Select-String `
 
 Все изменения делай в `my-codex-config`.
 
-После изменения:
+После изменения проверь `git status --short`, `git diff` и `git diff --check`. Добавляй только проверенные файлы, не используй `git add .`. Например, если изменились именно эти три файла:
 
 ```bash
-git add .
-git commit -m "Update Codex configuration"
+git add -- AGENTS.md README.md .codex/config.example.toml
+git diff --cached
+git commit -m "Обновил конфигурацию Codex и IDE MCP"
 git push
 ```
+
+Команды изменения Git выполняет пользователь или агент по его прямому запросу. Перед отправкой памяти проектов отдельно проверь отсутствие секретов и наличие разрешения на хранение корпоративных сведений в выбранном репозитории.
 
 На другой машине:
 
 ```bash
-cd ~/Documents/my-codex-config
+cd "$CONFIG_REPO"
 git pull
 ```
 
 Windows PowerShell:
 
 ```powershell
-Set-Location "$HOME\Documents\my-codex-config"
+Set-Location $CONFIG_REPO
 git pull
 ```
 
-Так как `~/.codex` использует symlink, после `git pull` существующие skills и `AGENTS.md` обновятся автоматически.
+После `git pull` существующие ссылки на skills и `AGENTS.md` указывают на обновлённые файлы.
 
 Если добавлен **новый** skill, нужно создать symlink для него. Самый простой вариант — повторно выполнить цикл подключения skills для своей ОС.
 
-Если skill удалён из репозитория, его прежняя ссылка в `~/.codex/skills` не исчезнет автоматически. Удаляй только эту ссылку после проверки, что она указывает на удалённый каталог данного репозитория.
+Если skill удалён из репозитория, его прежняя ссылка в `~/.agents/skills` не исчезнет автоматически. Удаляй только эту ссылку после проверки, что она указывает на удалённый каталог данного репозитория.
 
 ---
 
 # 8. Быстрое восстановление — Linux/macOS
 
+Укажи фактический путь в `CONFIG_REPO` (на текущем MacBook — `$HOME/my-codex-config`).
+
 ```bash
-mkdir -p ~/Documents
-cd ~/Documents
-git clone <URL_ПРИВАТНОГО_РЕПОЗИТОРИЯ> my-codex-config
+CONFIG_REPO="$HOME/Documents/my-codex-config"
+mkdir -p "$(dirname "$CONFIG_REPO")"
+if [ ! -d "$CONFIG_REPO/.git" ]; then
+  git clone "URL_ПРИВАТНОГО_РЕПОЗИТОРИЯ" "$CONFIG_REPO"
+fi
 
-mkdir -p ~/.codex/skills
+mkdir -p ~/.codex ~/.agents/skills
 
-agents_source="$HOME/Documents/my-codex-config/AGENTS.md"
+agents_source="$CONFIG_REPO/AGENTS.md"
 agents_target="$HOME/.codex/AGENTS.md"
 if [ -L "$agents_target" ] && [ "$(readlink "$agents_target")" = "$agents_source" ]; then
   :
@@ -476,9 +564,9 @@ else
   ln -s "$agents_source" "$agents_target"
 fi
 
-for skill in ~/Documents/my-codex-config/skills/*; do
+for skill in "$CONFIG_REPO"/skills/*; do
   [ -d "$skill" ] || continue
-  skill_target="$HOME/.codex/skills/$(basename "$skill")"
+  skill_target="$HOME/.agents/skills/$(basename "$skill")"
   if [ -L "$skill_target" ] && [ "$(readlink "$skill_target")" = "$skill" ]; then
     continue
   fi
@@ -489,10 +577,10 @@ for skill in ~/Documents/my-codex-config/skills/*; do
   ln -s "$skill" "$skill_target"
 done
 
-find -L ~/.codex/skills -maxdepth 2 -type f -name SKILL.md -print
+find -L ~/.agents/skills -maxdepth 2 -type f -name SKILL.md -print
 ```
 
-Перезапусти Codex.
+Настрой глобальный `config.toml`, лимит инструкций и MCP по разделу 6, проверь Project Memory по разделу 5. Перезапусти Codex.
 
 ---
 
@@ -501,12 +589,15 @@ find -L ~/.codex/skills -maxdepth 2 -type f -name SKILL.md -print
 PowerShell:
 
 ```powershell
-Set-Location "$HOME\Documents"
-git clone <URL_ПРИВАТНОГО_РЕПОЗИТОРИЯ> my-codex-config
+$CONFIG_REPO = "$HOME\Documents\my-codex-config"
+New-Item -ItemType Directory -Force -Path (Split-Path $CONFIG_REPO) | Out-Null
+if (-not (Test-Path "$CONFIG_REPO\.git")) {
+    git clone "URL_ПРИВАТНОГО_РЕПОЗИТОРИЯ" $CONFIG_REPO
+}
 
-New-Item -ItemType Directory -Force -Path "$HOME\.codex\skills" | Out-Null
+New-Item -ItemType Directory -Force -Path "$HOME\.codex", "$HOME\.agents\skills" | Out-Null
 
-$agentsSource = "$HOME\Documents\my-codex-config\AGENTS.md"
+$agentsSource = "$CONFIG_REPO\AGENTS.md"
 $agentsTarget = "$HOME\.codex\AGENTS.md"
 $existingAgents = Get-Item -LiteralPath $agentsTarget -Force -ErrorAction SilentlyContinue
 
@@ -516,8 +607,8 @@ if ($null -eq $existingAgents) {
     Write-Warning "Путь занят: $agentsTarget"
 }
 
-$source = "$HOME\Documents\my-codex-config\skills"
-$target = "$HOME\.codex\skills"
+$source = "$CONFIG_REPO\skills"
+$target = "$HOME\.agents\skills"
 
 Get-ChildItem $source -Directory | ForEach-Object {
     $link = Join-Path $target $_.Name
@@ -530,54 +621,48 @@ Get-ChildItem $source -Directory | ForEach-Object {
     }
 }
 
-Get-ChildItem "$HOME\.codex\skills" -Recurse -Filter SKILL.md -Force |
+Get-ChildItem "$HOME\.agents\skills" -Recurse -Filter SKILL.md -Force |
     Select-Object FullName
 ```
 
 Если создание `SymbolicLink` выдаёт ошибку доступа, включи Windows Developer Mode или запусти PowerShell от имени администратора.
 
-Перезапусти Codex.
+Настрой глобальный `config.toml`, лимит инструкций и поддерживаемые MCP по разделу 6, проверь Project Memory по разделу 5. Перезапусти Codex.
 
 ---
 
 # 10. Итоговая схема
 
 ```text
-Private Git repository
-        │
-        │ git clone / git pull
-        ▼
-~/Documents/my-codex-config
+CONFIG_REPO/                    ← приватный Git-репозиторий
 ├── AGENTS.md
-├── .codex/config.example.toml
-└── skills/*
-        │
-        │ symbolic links
-        ▼
-~/.codex
-├── AGENTS.md
-├── config.toml              ← локальный, создаётся Auto-Configuration WebStorm
-└── skills/
-    ├── .system/
-    ├── branch-report
-    ├── code-review
-    ├── codebase-design
-    ├── grilling
-    ├── learning-mode
-    ├── review-fixes
-    ├── senior-review
-    ├── systematic-debugging
-    ├── task-investigation
-    ├── token-efficiency
-    ├── verification-before-completion
-    └── zoom-out
-        │
-        ▼
-      Codex
-        │
-        ├── global instructions
-        ├── custom skills
-        └── WebStorm MCP
+├── README.md
+├── .codex/config.example.toml  ← только шаблон
+├── skills/
+│   ├── project-memory/SKILL.md
+│   └── ...                    ← остальные 12 skills
+└── project-memory/
+    ├── README.md
+    └── projects/
+
+~/.codex/
+├── AGENTS.md                  → CONFIG_REPO/AGENTS.md
+├── config.toml                 ← локальный, не в Git
+│   ├── project_doc_max_bytes
+│   ├── webstorm
+│   └── vscode_mcp
+├── auth.json                   ← локальная авторизация
+└── skills/.system/
+
+~/.agents/skills/
+├── project-memory              → CONFIG_REPO/skills/project-memory
+└── ...                         → отдельные ссылки на остальные skills
+
+Codex CLI / Desktop
+├── global instructions
+├── custom skills и Project Memory
+├── WebStorm MCP (Streamable HTTP)
+└── VS Code MCP (STDIO, Node.js 22)
 ```
 
-Главное правило: **source of truth — Git-репозиторий `my-codex-config`; директория `~/.codex` содержит ссылки и системные данные Codex.**
+Главное правило: **source of truth — Git-репозиторий `my-codex-config`; локальные настройки, авторизация и системные данные агентов остаются вне Git и рабочих репозиториев.**

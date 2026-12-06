@@ -1,7 +1,27 @@
-# Пример конфигурации WebStorm MCP.
-# Не копируй локальный порт между машинами.
-# Включи MCP Server и Clients Auto-Configuration в WebStorm,
-# после чего IDE сама добавит актуальный endpoint в ~/.codex/config.toml.
+# Пример глобальной конфигурации Codex и IDE MCP
+# Рабочая конфигурация находится в ~/.codex/config.toml
+# Не заменяй существующую конфигурацию этим файлом целиком
+# Порты и абсолютные пути зависят от компьютера
+
+project_doc_max_bytes = 65536
+
+# WebStorm MCP
+# Включи MCP Server в настройках WebStorm
+# Скопируй актуальную HTTP Stream Config
+# Зарегистрируй сервер глобально через codex mcp add
 
 [mcp_servers.webstorm]
 url = "http://127.0.0.1:<PORT>/stream"
+
+# VS Code MCP
+# Установи расширение vscode-mcp.vscode-mcp
+# Выполни VS Code MCP: Set Up MCP Client
+# Выбери Codex - copy TOML only
+# Укажи абсолютный путь к Node.js 22 и точке входа MCP
+
+[mcp_servers.vscode_mcp]
+command = "<NODE_22_EXECUTABLE>"
+args = ["<VSCODE_MCP_SERVER_CLI_PATH>"]
+startup_timeout_sec = 10
+tool_timeout_sec = 120
+default_tools_approval_mode = "writes"
