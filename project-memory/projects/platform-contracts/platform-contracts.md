@@ -14,6 +14,7 @@ type: contract
 
 ## Контракты и сценарии
 
+- В ветке `refs_569002` методы `GetChatUsage`, `GetCallUsage` и `GetMeetingUsage` получили блок `OVERVIEW` и поле `overview` в ответах. `ACTIVITY` сохранил прежние номера полей. Источники: `proto/elph/statistics/v1/{chat,call,meeting}_usage.proto`, проверено 2026-12-11.
 - `elph.chat.v1.ChatBotService` в `internal.proto` сохраняет прежние токенные RPC; в ветке `refs_550675` добавлен `ListBotTokens` для разовой выгрузки токенов с последним `operation_id`
 - `elph.chat.v1.BotsService` сохраняет контракты создания, правки бота и перевыпуска токена; прямые клиентские маршруты gateway в ветке `refs_550675` удалены
 - `elph.bot.v1.BotService` описывает Bot API и регистрацию подписки; в ветке `refs_550675` добавлен `VerifyBotToken` с полями личности, совместимыми с прежним ответом чата
